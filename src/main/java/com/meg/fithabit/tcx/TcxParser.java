@@ -10,6 +10,7 @@ import java.util.List;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 
+import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -17,6 +18,7 @@ import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 
 /** 讀取 COROS 匯出的 TCX 檔（一個檔案一次運動）。只取摘要，不讀 GPS 座標。 */
+@Component
 public class TcxParser {
 
 	public TcxActivity parse(InputStream input) {
