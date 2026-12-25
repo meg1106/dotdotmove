@@ -4,6 +4,7 @@ import { periodLabel, periodName, shift, startOf, type Period } from './period'
 import { ShareSticker } from './ShareSticker'
 import { drawSticker } from './sticker/drawSticker'
 import { HandText } from './sticker/HandText'
+import { Logo } from './sticker/Logo'
 import { buildView, ofSport, SPORTS, type Sport } from './view'
 
 /** 由小到大 */
@@ -53,7 +54,7 @@ export function Journal({ days, today }: { days: TrainingDay[]; today: string })
   return (
     <main className="screen">
       <header>
-        <h1 aria-label="FitHabit"><HandText size={22}>FitHabit</HandText></h1>
+        <h1><Logo size={26} /></h1>
         <button type="button" aria-label="分享 share" autoFocus={returned.current} onClick={() => setSharing(true)}>
           <HandText size={22}>share</HandText>
         </button>

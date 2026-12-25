@@ -10,12 +10,14 @@ export const GLYPHS: Record<string, Stroke[]> = {
 
 /** 筆跡座標裡，英文字母的底線位置。 */
 const BASELINE = 1.1
-const LETTER_GAP = 0.24
+const GAP = 0.24
 const SPACE = 0.38
 /** 數字寫得比字母高，放進小字時縮成一樣高。 */
 const DIGIT_SCALE = 1.1 / 1.5
 /** 小字的字級換算成筆跡座標的比例。 */
 const UNIT = 0.62
+/** 字母間距，乘上字級就是實際距離。 */
+export const LETTER_GAP = GAP * UNIT
 
 export const PEN_WIDTH = 0.095
 
@@ -67,7 +69,7 @@ export function layoutText(text: string, size: number): { width: number; strokes
     for (const stroke of glyph) {
       strokes.push(stroke.map(([x, y]): Point => [(x - left + width) * unit, (y - BASELINE) * unit]))
     }
-    width += Math.max(...xs) - left + LETTER_GAP
+    width += Math.max(...xs) - left + GAP
   }
-  return { width: (width - LETTER_GAP) * unit, strokes }
+  return { width: (width - GAP) * unit, strokes }
 }

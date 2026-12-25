@@ -53,7 +53,7 @@ export function ShareSticker({ view, onClose }: { view: View; onClose: () => voi
         const url = URL.createObjectURL(await toPng(addBackdrop(canvas.current!, tone)))
         const link = document.createElement('a')
         link.href = url
-        link.download = `fithabit-${view.sport}-${view.period}-${view.start}.png`
+        link.download = `dotdotmove-${view.sport}-${view.period}-${view.start}.png`
         link.click()
         setTimeout(() => URL.revokeObjectURL(url), 1000)
       },

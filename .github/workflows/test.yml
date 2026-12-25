@@ -58,6 +58,6 @@ jobs:
           curl -sS --fail -X PATCH -H "Content-Type: application/json" --data-binary @suggestions.json http://localhost:8080/api/workouts
           curl -sS --fail "http://localhost:8080/api/stats/training-days?type=STRENGTH" | grep -q '2026-12-23'
       - name: 網頁打得開
-        run: curl -sS --fail http://localhost:8080/ | grep -q '<title>FitHabit</title>'
+        run: curl -sS --fail http://localhost:8080/ | grep -q '<title>dotdotmove</title>'
       - if: failure()
         run: docker compose logs

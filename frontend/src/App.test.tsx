@@ -163,7 +163,7 @@ it('下載的圖片有底色', async () => {
   await click(/下載/)
 
   expect(await screen.findByText('已下載')).toBeTruthy()
-  expect(saved).toEqual(['fithabit-gym-month-2026-05-01.png'])
+  expect(saved).toEqual(['dotdotmove-gym-month-2026-05-01.png'])
   expect(exported).toEqual([withBackdrop])
 })
 
