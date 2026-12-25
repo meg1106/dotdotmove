@@ -42,3 +42,5 @@ build/
 *.TCX
 *.FIT
 *.GPX
+*.zip
+*.ZIP
