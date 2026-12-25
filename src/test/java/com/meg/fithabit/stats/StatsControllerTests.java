@@ -16,14 +16,17 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.meg.fithabit.workout.WorkoutType;
+
 class StatsControllerTests {
 
 	private final WeeklyRunningService service = mock();
+	private final TrainingDaysService trainingDays = mock();
 	private MockMvc mvc;
 
 	@BeforeEach
 	void setUp() {
-		mvc = MockMvcBuilders.standaloneSetup(new StatsController(service)).build();
+		mvc = MockMvcBuilders.standaloneSetup(new StatsController(service, trainingDays)).build();
 	}
 
 	@Test
@@ -40,5 +43,18 @@ class StatsControllerTests {
 	@ValueSource(strings = { "0", "105", "abc" })
 	void 週數不合理時回400(String weeks) throws Exception {
 		mvc.perform(get("/api/stats/weekly-running").param("weeks", weeks)).andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 查某個類型有運動的日期() throws Exception {
+		when(trainingDays.days(WorkoutType.STRENGTH)).thenReturn(List.of(LocalDate.parse("2026-05-10")));
+
+		mvc.perform(get("/api/stats/training-days").param("type", "STRENGTH")).andExpect(status().isOk())
+				.andExpect(jsonPath("$[0]").value("2026-05-10"));
+	}
+
+	@Test
+	void 沒有指定類型時回400() throws Exception {
+		mvc.perform(get("/api/stats/training-days")).andExpect(status().isBadRequest());
 	}
 }

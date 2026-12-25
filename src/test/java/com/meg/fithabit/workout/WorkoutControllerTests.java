@@ -80,6 +80,13 @@ class WorkoutControllerTests {
 		assertThat(typeOf(gym)).isEqualTo("OTHER");
 	}
 
+	@Test
+	void 其中一筆內容不完整時全部不改() throws Exception {
+		change("[{\"id\":" + gym + ",\"type\":\"STRENGTH\"},{\"id\":" + pool + "}]").andExpect(status().isBadRequest());
+
+		assertThat(typeOf(gym)).isEqualTo("OTHER");
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = { "[{\"id\":1,\"type\":\"YOGA\"}]", "[{\"id\":1}]", "[{\"type\":\"SWIM\"}]", "[null]" })
 	void 內容不合理時回400(String body) throws Exception {

@@ -2,7 +2,7 @@
 
 把跑步、健身和三鐵的紀錄放在一起看，回答一個問題：**我這週練得怎麼樣？**
 
-目前可以匯入 COROS 手錶匯出的運動檔案，並查詢每週跑量。
+目前可以匯入 COROS 手錶匯出的運動檔案、查詢每週跑量，並產生「這個月去健身房幾天」的手繪貼圖，複製後貼到 IG 限時動態。
 
 ## 快速開始
 
@@ -28,6 +28,16 @@ curl -F "file=@samples/example-run.tcx" http://localhost:8080/api/imports
 curl "http://localhost:8080/api/stats/weekly-running?weeks=12"
 ```
 
+再匯入一筆健身，套用系統建議的類型（手錶會把健身標成「其他」）：
+
+```bash
+curl -F "file=@samples/example-gym.tcx" http://localhost:8080/api/imports
+curl -s http://localhost:8080/api/workouts/type-suggestions -o suggestions.json
+curl -X PATCH -H "Content-Type: application/json" --data-binary @suggestions.json http://localhost:8080/api/workouts
+```
+
+開 <http://localhost:8080> 就能看到「月・健身」貼圖，可以複製或下載。
+
 停止：`docker compose down`。資料會保留；加上 `-v` 會連資料一起刪除。
 
 ## API
@@ -36,6 +46,7 @@ curl "http://localhost:8080/api/stats/weekly-running?weeks=12"
 |---|---|---|
 | POST | `/api/imports` | 上傳一個 `.tcx` 或 `.zip`，欄位名稱 `file`，上限 20 MB |
 | GET | `/api/stats/weekly-running?weeks=12` | 最近幾週的跑量，`weeks` 可填 1～104 |
+| GET | `/api/stats/training-days?type=STRENGTH` | 有做這類運動的日期，同一天只算一次 |
 | GET | `/api/workouts?type=OTHER` | 列出運動紀錄，由新到舊；不填 `type` 就列全部 |
 | GET | `/api/workouts/type-suggestions` | 替「其他」類型的紀錄建議類型，不會修改資料 |
 | PATCH | `/api/workouts` | 修改類型，內容是 `[{"id":1,"type":"SWIM"}]`，可以一次改多筆 |
@@ -44,7 +55,7 @@ curl "http://localhost:8080/api/stats/weekly-running?weeks=12"
 
 ## 技術
 
-Java 21、Spring Boot 4、MyBatis、PostgreSQL 17、Flyway、JUnit 5、Testcontainers、Docker、GitHub Actions
+Java 21、Spring Boot 4、MyBatis、PostgreSQL 17、Flyway、JUnit 5、Testcontainers、React、TypeScript、Vite、Vitest、Docker、GitHub Actions
 
 ```
 TCX / zip → TcxFileReader → TcxParser → ImportService → PostgreSQL → WeeklyRunningService → JSON
@@ -63,21 +74,26 @@ TCX / zip → TcxFileReader → TcxParser → ImportService → PostgreSQL → W
 
 ## 開發
 
-需要 JDK 21 和 Docker。
+需要 JDK 21、Node.js 26 和 Docker。
 
 ```bash
 ./mvnw verify                # 執行全部測試，會自動啟動測試用的 PostgreSQL
 docker compose up -d db      # 只啟動資料庫，程式在 IDE 執行
+
+cd frontend
+npm ci
+npm test                     # 前端測試
+npm run dev                  # 開發用網頁，API 會轉給 8080
 ```
 
 每次推送都會由 GitHub Actions 執行全部測試，並確認 Docker 映像檔可以建置。
 
 ## 接下來
 
-- [ ] 手繪風格的運動貼圖，可以貼到 IG 限時動態
+- [ ] 更多貼圖：日、週、年，以及跑步和三鐵
 - [ ] 健身的重量與組數
 - [ ] 登入與多人使用
 
-貼圖設計稿（功能尚未完成，數字是示意）。上面的字是我自己手寫，存成筆畫座標，所以能隨時換顏色和粗細：
+貼圖設計稿（目前完成「月・健身」，圖中數字是示意）。上面的字是我自己手寫，存成筆畫座標，所以能隨時換顏色和粗細：
 
 <img src="docs/sticker-design.png" width="480" alt="四張手繪風格的運動貼圖設計稿">

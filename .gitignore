@@ -32,6 +32,10 @@ build/
 ### VS Code ###
 .vscode/
 
+### 前端 ###
+node_modules/
+/frontend/dist/
+
 ### 對話副本（可能含公司資料，不可公開） ###
 .agent-bridge/
 
@@ -47,3 +51,6 @@ build/
 
 ### 範例檔是假資料，沒有 GPS，可以公開 ###
 !samples/*.tcx
+
+### README 示範產生的檔案 ###
+/suggestions.json
