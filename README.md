@@ -36,6 +36,11 @@ curl "http://localhost:8080/api/stats/weekly-running?weeks=12"
 |---|---|---|
 | POST | `/api/imports` | 上傳一個 `.tcx` 或 `.zip`，欄位名稱 `file`，上限 20 MB |
 | GET | `/api/stats/weekly-running?weeks=12` | 最近幾週的跑量，`weeks` 可填 1～104 |
+| GET | `/api/workouts?type=OTHER` | 列出運動紀錄，由新到舊；不填 `type` 就列全部 |
+| GET | `/api/workouts/type-suggestions` | 替「其他」類型的紀錄建議類型，不會修改資料 |
+| PATCH | `/api/workouts` | 修改類型，內容是 `[{"id":1,"type":"SWIM"}]`，可以一次改多筆 |
+
+類型有 `RUN` 跑步、`BIKE` 騎車、`SWIM` 游泳、`STRENGTH` 健身、`OTHER` 其他。
 
 ## 技術
 
@@ -53,6 +58,7 @@ TCX / zip → TcxFileReader → TcxParser → ImportService → PostgreSQL → W
 - **時間存 UTC，統計用台灣時區**：否則週一凌晨的跑步會算進上一週。
 - **沒跑步的週顯示 0**：看得出哪幾週中斷，畫圖時也不會跳過。
 - **整合測試用真的 PostgreSQL**：匯入用到 PostgreSQL 的 `ON CONFLICT`，換成記憶體資料庫就測不準。
+- **類型只建議，不自動改**：COROS 把健身和游泳都標成「其他」。沒有距離的建議健身，距離是 25 公尺倍數的建議游泳，由使用者確認後才套用。
 - **不儲存 GPS 路線**：起點和終點常常就是住家，目前只留距離、時間和心率。
 
 ## 開發
@@ -68,7 +74,6 @@ docker compose up -d db      # 只啟動資料庫，程式在 IDE 執行
 
 ## 接下來
 
-- [ ] 修改運動類型（COROS 把健身和游泳都標成「其他」）
 - [ ] 手繪風格的運動貼圖，可以貼到 IG 限時動態
 - [ ] 健身的重量與組數
 - [ ] 登入與多人使用
