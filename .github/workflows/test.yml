@@ -21,3 +21,18 @@ jobs:
           cache: maven
       # 整合測試的 PostgreSQL 由 Testcontainers 啟動，GitHub 的主機已內建 Docker
       - run: ./mvnw -B -ntp verify
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # 照 README 的步驟啟動並匯入範例檔，確認真的能用
+      - run: docker compose up -d --build
+      - name: 匯入範例檔
+        run: |
+          curl -sS --fail --retry 20 --retry-delay 2 --retry-all-errors \
+            -F "file=@samples/example-run.tcx" http://localhost:8080/api/imports | tee result.json
+          grep -q '"failed":\[\]' result.json
+      - if: failure()
+        run: docker compose logs

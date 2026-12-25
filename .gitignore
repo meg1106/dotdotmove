@@ -44,3 +44,6 @@ build/
 *.GPX
 *.zip
 *.ZIP
+
+### 範例檔是假資料，沒有 GPS，可以公開 ###
+!samples/*.tcx

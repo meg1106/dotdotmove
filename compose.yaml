@@ -1,5 +1,19 @@
-# 本機開發用的資料庫，只開放本機連線
+# 全部啟動：docker compose up -d --build
+# 只啟動資料庫（在 IDE 執行程式時）：docker compose up -d db
+# 密碼只供本機使用，連接埠也只開放本機連線
 services:
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/fithabit
+      # 容器內要接受外部連線，對外範圍由下面的 ports 限制
+      SERVER_ADDRESS: 0.0.0.0
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: postgres:17-alpine
     environment:

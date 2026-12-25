@@ -1,0 +1,9 @@
+*
+!.mvn
+!mvnw
+!pom.xml
+!src
+**/*.tcx
+**/*.fit
+**/*.gpx
+**/*.zip
