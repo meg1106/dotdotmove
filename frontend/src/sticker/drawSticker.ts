@@ -1,4 +1,4 @@
-import { weekday } from '../period'
+import { weekday, type Period } from '../period'
 import type { Mark, View } from '../view'
 import { GLYPHS, layoutText, PEN_WIDTH, smooth, toPath, type Point, type Stroke } from './handwriting'
 
@@ -17,11 +17,20 @@ const YEAR_COLUMNS = 22
 
 const DIGIT_COLORS = ['#ffd166', '#6fb7ff', '#c79bff', '#ff6b5e', '#5ee0c0']
 const MARK_COLORS: Record<Mark, string> = { gym: '#ffd166', run: '#ff6b5e', bike: '#5ee0c0', swim: '#6fb7ff' }
+const STAR_COLOR = '#ffd166'
 
 export const INKS: Record<Tone, string> = { color: '#ffffff', white: '#ffffff', black: '#1d1917' }
 
 /** 畫面和下載圖片共用的底色。 */
 export const BACKDROPS: Record<Tone, string> = { color: '#2b2e36', white: '#2b2e36', black: '#efe6da' }
+
+type DayStyle = 'empty' | 'single' | 'blend' | 'star'
+
+/** 一天做了好幾種運動：週和月用暈染；年的點太小，黑白沒有顏色，都改畫星星。 */
+export function dayStyle(marks: Mark[], period: Period, tone: Tone): DayStyle {
+  if (marks.length < 2) return marks.length === 0 ? 'empty' : 'single'
+  return period === 'year' || tone !== 'color' ? 'star' : 'blend'
+}
 
 /** 固定種子的亂數：看起來像手畫，但每次畫出來都一樣。 */
 function createRandom(seed: number) {
@@ -83,7 +92,7 @@ class Pen {
     })
   }
 
-  private blob(x: number, y: number, r: number, color: string, alpha: number) {
+  private blob(x: number, y: number, r: number, color: string | CanvasGradient, alpha: number) {
     const wobble = () => r * (0.85 + this.random() * 0.3)
     const points = Array.from({ length: 9 }, (_, i): Point => {
       const angle = (i / 8) * Math.PI * 2
@@ -116,30 +125,61 @@ class Pen {
     this.blob(x, y, r, this.ink, 1)
   }
 
-  /** 一天的記號；同一天做了好幾種運動，就縮小排在一起。 */
-  day(marks: Mark[], x: number, y: number, r: number) {
-    if (marks.length === 0) return this.blob(x, y, r, this.ink, 0.38)
-    if (marks.length === 1) return this.mark(marks[0], x, y, r)
-    const spots = marks.length === 2 ? [[-0.72, 0], [0.72, 0]] : [[-0.72, 0.5], [0.72, 0.5], [0, -0.7]]
-    marks.forEach((mark, i) => this.mark(mark, x + spots[i][0] * r, y + spots[i][1] * r, r * 0.66))
+  /** 同一個點裡，幾種運動的顏色由左到右暈開。 */
+  private blend(marks: Mark[], x: number, y: number, r: number) {
+    const gradient = this.c.createLinearGradient(x - r, y - r * 0.3, x + r, y + r * 0.3)
+    marks.forEach((mark, i) => {
+      // 每種顏色先留一段純色，再和下一個顏色混合
+      gradient.addColorStop((i + 0.3) / marks.length, MARK_COLORS[mark])
+      gradient.addColorStop((i + 0.7) / marks.length, MARK_COLORS[mark])
+    })
+    this.blob(x, y, r, gradient, 1)
   }
 
-  legend(baseline: number) {
-    ;(['swim', 'bike', 'run'] as const).forEach((mark, i) => {
-      const x = 72 + i * 92
-      this.mark(mark, x, baseline - 6, 7)
-      this.text(mark, x + 14, baseline, 20, 'left')
+  private star(x: number, y: number, r: number) {
+    const color = this.tone === 'color' ? STAR_COLOR : this.ink
+    const points = Array.from({ length: 10 }, (_, i) => {
+      const angle = (i / 10) * Math.PI * 2 - Math.PI / 2
+      const reach = r * (i % 2 ? 0.66 : 1.25) * (0.95 + this.random() * 0.1)
+      return `${x + Math.cos(angle) * reach} ${y + Math.sin(angle) * reach}`
+    })
+    const path = new Path2D(`M${points.join('L')}Z`)
+    this.c.fillStyle = this.c.strokeStyle = color
+    this.c.lineWidth = r * 0.3
+    this.c.fill(path)
+    this.c.stroke(path) // 描邊讓尖角變圓，像麥克筆
+  }
+
+  day(marks: Mark[], style: DayStyle, x: number, y: number, r: number) {
+    if (style === 'empty') this.blob(x, y, r, this.ink, 0.38)
+    else if (style === 'single') this.mark(marks[0], x, y, r)
+    else if (style === 'blend') this.blend(marks, x, y, r)
+    else this.star(x, y, r)
+  }
+
+  /** 整排置中；畫面上有星星時才說明星星。 */
+  legend(baseline: number, withStar: boolean) {
+    const [size, dot, gap] = [20, 14, 26]
+    const items: (Mark | 'multi')[] = ['swim', 'bike', 'run', ...(withStar ? ['multi' as const] : [])]
+    const widths = items.map((item) => dot + layoutText(item, size).width)
+    let x = CENTER - (widths.reduce((a, b) => a + b, 0) + gap * (items.length - 1)) / 2 + 7
+    items.forEach((item, i) => {
+      if (item === 'multi') this.star(x, baseline - 6, 7)
+      else this.mark(item, x, baseline - 6, 7)
+      this.text(item, x + dot, baseline, size, 'left')
+      x += widths[i] + gap
     })
   }
 }
 
 /** 下半部的內容從 top 開始畫，回傳最低的位置。 */
-function drawDays(pen: Pen, view: View, top: number) {
+function drawDays(pen: Pen, view: View, tone: Tone, top: number) {
+  const drawDay = (marks: Mark[], x: number, y: number, r: number) => pen.day(marks, dayStyle(marks, view.period, tone), x, y, r)
   if (view.period === 'week') {
     view.days.forEach(({ marks, text }, i) => {
       const y = top + 14 + i * 36
       pen.text('MTWTFSS'[i], 92, y + 7, 20)
-      pen.day(marks, 142, y, 9)
+      drawDay(marks, 142, y, 9)
       if (text) pen.text(text, 176, y + 7, 22, 'left')
     })
     return top + 14 + 6 * 36 + 9
@@ -149,12 +189,12 @@ function drawDays(pen: Pen, view: View, top: number) {
     const offset = weekday(view.start)
     view.days.forEach(({ marks }, i) => {
       const cell = offset + i
-      pen.day(marks, 54 + (cell % 7) * 42, top + 32 + Math.floor(cell / 7) * 42, 8.5)
+      drawDay(marks, 54 + (cell % 7) * 42, top + 32 + Math.floor(cell / 7) * 42, 8.5)
     })
     return top + 32 + Math.floor((offset + view.days.length - 1) / 7) * 42 + 9
   }
   view.days.forEach(({ marks }, i) => {
-    pen.day(marks, 33 + (i % YEAR_COLUMNS) * 14, top + Math.floor(i / YEAR_COLUMNS) * 14, 4.6)
+    drawDay(marks, 33 + (i % YEAR_COLUMNS) * 14, top + Math.floor(i / YEAR_COLUMNS) * 14, 4.6)
   })
   return top + Math.floor((view.days.length - 1) / YEAR_COLUMNS) * 14 + 5
 }
@@ -179,10 +219,10 @@ export function drawSticker(canvas: HTMLCanvasElement, view: View, tone: Tone, w
   pen.number(view.headline, 62, 90)
   pen.text(view.label, CENTER, 190, 24)
   if (withDetails) pen.details(view.details, 224)
-  let bottom = drawDays(pen, view, 222 + shift)
+  let bottom = drawDays(pen, view, tone, 222 + shift)
   if (view.sport === 'tri') {
     bottom += 32
-    pen.legend(bottom)
+    pen.legend(bottom, view.days.some(({ marks }) => dayStyle(marks, view.period, tone) === 'star'))
   }
 
   canvas.width = layer.width
