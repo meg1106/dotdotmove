@@ -1,6 +1,5 @@
 package com.meg.fithabit.stats;
 
-import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -33,7 +32,7 @@ public class StatsController {
 	}
 
 	@GetMapping("/api/stats/training-days")
-	public List<LocalDate> trainingDays(@RequestParam WorkoutType type) {
+	public List<TrainingDay> trainingDays(@RequestParam WorkoutType type) {
 		return trainingDays.days(type);
 	}
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayCells, daysInGym, monthName, monthRange, taipeiToday } from './month'
+import { dayCells, daysInGym, formatDuration, monthName, monthRange, taipeiToday } from './month'
 
 describe('dayCells', () => {
   it('2026 年 5 月 1 日是週五，放在第一列第 5 欄', () => {
@@ -40,4 +40,13 @@ it('月份用英文全名', () => {
 it('只有一天時用單數', () => {
   expect(daysInGym(1)).toBe('day in the gym')
   expect(daysInGym(0)).toBe('days in the gym')
+})
+
+it.each([
+  [0, '0m'],
+  [2700, '45m'],
+  [7199, '2h'],
+  [26400, '7h 20m'],
+])('%i 秒寫成 %s', (seconds, text) => {
+  expect(formatDuration(seconds)).toBe(text)
 })

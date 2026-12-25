@@ -20,12 +20,13 @@ class TrainingDaysServiceTests {
 	private final TrainingDaysService service = new TrainingDaysService(mapper);
 
 	@Test
-	void 同一天練兩次只算一天並由舊到新() {
+	void 同一天練兩次合成一天並由舊到新() {
 		when(mapper.findByType(WorkoutType.STRENGTH)).thenReturn(List.of(gym("2026-05-21T14:00:00Z"),
 				gym("2026-05-21T12:00:00Z"), gym("2026-05-10T08:00:00Z")));
 
-		assertThat(service.days(WorkoutType.STRENGTH)).containsExactly(LocalDate.parse("2026-05-10"),
-				LocalDate.parse("2026-05-21"));
+		assertThat(service.days(WorkoutType.STRENGTH)).containsExactly(
+				new TrainingDay(LocalDate.parse("2026-05-10"), 1, 1800),
+				new TrainingDay(LocalDate.parse("2026-05-21"), 2, 3600));
 	}
 
 	@Test
@@ -33,7 +34,8 @@ class TrainingDaysServiceTests {
 		// 台灣時間 6 月 1 日 00:30
 		when(mapper.findByType(WorkoutType.STRENGTH)).thenReturn(List.of(gym("2026-05-31T16:30:00Z")));
 
-		assertThat(service.days(WorkoutType.STRENGTH)).containsExactly(LocalDate.parse("2026-06-01"));
+		assertThat(service.days(WorkoutType.STRENGTH)).extracting(TrainingDay::date)
+				.containsExactly(LocalDate.parse("2026-06-01"));
 	}
 
 	private static Workout gym(String startedAt) {

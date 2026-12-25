@@ -46,7 +46,7 @@ curl -X PATCH -H "Content-Type: application/json" --data-binary @suggestions.jso
 |---|---|---|
 | POST | `/api/imports` | 上傳一個 `.tcx` 或 `.zip`，欄位名稱 `file`，上限 20 MB |
 | GET | `/api/stats/weekly-running?weeks=12` | 最近幾週的跑量，`weeks` 可填 1～104 |
-| GET | `/api/stats/training-days?type=STRENGTH` | 有做這類運動的日期，同一天只算一次 |
+| GET | `/api/stats/training-days?type=STRENGTH` | 有做這類運動的日期、當天次數與時長，同一天只有一筆 |
 | GET | `/api/workouts?type=OTHER` | 列出運動紀錄，由新到舊；不填 `type` 就列全部 |
 | GET | `/api/workouts/type-suggestions` | 替「其他」類型的紀錄建議類型，不會修改資料 |
 | PATCH | `/api/workouts` | 修改類型，內容是 `[{"id":1,"type":"SWIM"}]`，可以一次改多筆 |

@@ -22,6 +22,8 @@ export const monthOf = (date: string): Month => date.slice(0, 7)
 
 export const monthName = (month: Month) => NAMES[parse(month)[1] - 1]
 
+export const monthTitle = (month: Month) => `${parse(month)[0]} 年 ${parse(month)[1]} 月`
+
 export const daysInGym = (count: number) => (count === 1 ? 'day in the gym' : 'days in the gym')
 
 export function dayCells(month: Month): DayCell[] {
@@ -45,4 +47,12 @@ export function monthRange(dates: string[], current: Month): Month[] {
     months.push(number === 12 ? `${year + 1}-01` : `${year}-${String(number + 1).padStart(2, '0')}`)
   }
   return months
+}
+
+/** 例如 45m、2h、7h 20m */
+export function formatDuration(seconds: number) {
+  const total = Math.round(seconds / 60)
+  const [hours, minutes] = [Math.floor(total / 60), total % 60]
+  if (hours === 0) return `${minutes}m`
+  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`
 }

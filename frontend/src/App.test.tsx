@@ -8,13 +8,20 @@ import { addBackdrop, drawMonthSticker } from './sticker/drawMonthSticker'
 
 vi.mock('./api')
 vi.mock('./sticker/drawMonthSticker', () => ({
-  STICKER: { width: 1080, height: 1440 },
+  INKS: { color: '#ffffff', white: '#ffffff', black: '#1d1917' },
   BACKDROPS: { color: '#2b2e36', white: '#2b2e36', black: '#efe6da' },
   addBackdrop: vi.fn(),
   drawMonthSticker: vi.fn(),
 }))
 
-const DAYS = ['2026-03-13', '2026-05-10', '2026-05-12']
+const DAYS = [
+  { date: '2026-03-13', sessions: 1, durationSeconds: 1800 },
+  { date: '2026-05-10', sessions: 2, durationSeconds: 3600 },
+  { date: '2026-05-12', sessions: 1, durationSeconds: 1200 },
+]
+const MAY = { month: '2026-05', days: ['2026-05-10', '2026-05-12'] }
+
+const openShare = async () => userEvent.click(await screen.findByRole('button', { name: /分享/ }))
 
 beforeEach(() => {
   vi.mocked(fetchGymDays).mockResolvedValue(DAYS)
@@ -31,7 +38,7 @@ it('一開始顯示最近有去健身房的月份', async () => {
   render(<App today="2026-07-15" />)
 
   expect(await screen.findByRole('heading', { name: '2026 年 5 月' })).toBeTruthy()
-  expect(drawMonthSticker).toHaveBeenLastCalledWith(expect.anything(), '2026-05', DAYS, 'color')
+  expect(drawMonthSticker).toHaveBeenLastCalledWith(expect.anything(), MAY, 'color', ['3 workouts', '1h 20m'])
 })
 
 it('可以切到前後月份，但不會超出範圍', async () => {
@@ -47,9 +54,10 @@ it('可以切到前後月份，但不會超出範圍', async () => {
 
 it('換成全黑會重畫', async () => {
   render(<App today="2026-05-20" />)
-  await userEvent.click(await screen.findByRole('radio', { name: '全黑' }))
+  await openShare()
+  await userEvent.click(screen.getByRole('radio', { name: '全黑' }))
 
-  expect(drawMonthSticker).toHaveBeenLastCalledWith(expect.anything(), '2026-05', DAYS, 'black')
+  expect(drawMonthSticker).toHaveBeenLastCalledWith(expect.anything(), MAY, 'black')
 })
 
 it('還沒有健身紀錄時說明怎麼開始', async () => {
@@ -87,7 +95,8 @@ it('複製途中換了顏色，不會說新的貼圖已複製', async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(() => {})
   vi.spyOn(navigator.clipboard, 'write').mockImplementation(() => new Promise((resolve) => (finish = resolve)))
   render(<App today="2026-05-20" />)
-  await user.click(await screen.findByRole('button', { name: '複製貼圖' }))
+  await openShare()
+  await user.click(screen.getByRole('button', { name: /複製/ }))
   await user.click(screen.getByRole('radio', { name: '全黑' }))
 
   await act(async () => finish())
@@ -110,8 +119,20 @@ it('下載的圖片有底色', async () => {
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })
   render(<App today="2026-05-20" />)
 
-  await userEvent.click(await screen.findByRole('button', { name: '下載圖片' }))
+  await openShare()
+  await userEvent.click(screen.getByRole('button', { name: /下載/ }))
 
   await vi.waitFor(() => expect(saved).toEqual(['fithabit-2026-05.png']))
   expect(exported).toEqual([withBackdrop])
+})
+
+it('從分享返回時，留在原本的月份', async () => {
+  render(<App today="2026-05-20" />)
+  await userEvent.click(await screen.findByRole('button', { name: '上個月' }))
+  await openShare()
+  expect(screen.queryByRole('button', { name: '上個月' })).toBeNull()
+
+  await userEvent.keyboard('{Escape}')
+
+  expect(screen.getByRole('heading', { name: '2026 年 4 月' })).toBeTruthy()
 })

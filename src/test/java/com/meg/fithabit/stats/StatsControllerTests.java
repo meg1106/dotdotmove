@@ -47,10 +47,12 @@ class StatsControllerTests {
 
 	@Test
 	void 查某個類型有運動的日期() throws Exception {
-		when(trainingDays.days(WorkoutType.STRENGTH)).thenReturn(List.of(LocalDate.parse("2026-05-10")));
+		when(trainingDays.days(WorkoutType.STRENGTH)).thenReturn(List.of(new TrainingDay(LocalDate.parse("2026-05-10"), 2, 3600)));
 
 		mvc.perform(get("/api/stats/training-days").param("type", "STRENGTH")).andExpect(status().isOk())
-				.andExpect(jsonPath("$[0]").value("2026-05-10"));
+				.andExpect(jsonPath("$[0].date").value("2026-05-10"))
+				.andExpect(jsonPath("$[0].sessions").value(2))
+				.andExpect(jsonPath("$[0].durationSeconds").value(3600));
 	}
 
 	@Test
