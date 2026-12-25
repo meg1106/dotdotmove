@@ -43,10 +43,8 @@ button:focus-visible, label:focus-within { outline: 3px solid #2f6fd0; outline-o
 .preview {
   padding: 8% 0;
   border-radius: 20px;
-  background: #2b2e36;
 }
 
-.preview.light { background: #efe6da; }
 canvas { display: block; width: 100%; aspect-ratio: 3 / 4; }
 
 fieldset {
@@ -74,8 +72,7 @@ label {
 
 label:has(:checked) { border-color: #1d1917; font-weight: 700; }
 
-.actions { display: flex; gap: 8px; }
-.actions button { flex: 1; }
-.actions .primary { border-color: #1d1917; background: #1d1917; color: #fff; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.actions .primary { grid-column: 1 / -1; border-color: #1d1917; background: #1d1917; color: #fff; }
 .notice { margin: 12px 0 0; font-size: 0.9rem; color: #5d544a; }
 .message { padding: 40px 0; text-align: center; }

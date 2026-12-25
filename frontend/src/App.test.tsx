@@ -4,11 +4,13 @@ import { StrictMode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { fetchGymDays } from './api'
-import { drawMonthSticker } from './sticker/drawMonthSticker'
+import { addBackdrop, drawMonthSticker } from './sticker/drawMonthSticker'
 
 vi.mock('./api')
 vi.mock('./sticker/drawMonthSticker', () => ({
   STICKER: { width: 1080, height: 1440 },
+  BACKDROPS: { color: '#2b2e36', white: '#2b2e36', black: '#efe6da' },
+  addBackdrop: vi.fn(),
   drawMonthSticker: vi.fn(),
 }))
 
@@ -22,6 +24,7 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 it('一開始顯示最近有去健身房的月份', async () => {
@@ -84,10 +87,34 @@ it('複製途中換了顏色，不會說新的貼圖已複製', async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(() => {})
   vi.spyOn(navigator.clipboard, 'write').mockImplementation(() => new Promise((resolve) => (finish = resolve)))
   render(<App today="2026-05-20" />)
-  await user.click(await screen.findByRole('button', { name: '複製圖片' }))
+  await user.click(await screen.findByRole('button', { name: '複製貼圖' }))
   await user.click(screen.getByRole('radio', { name: '全黑' }))
 
   await act(async () => finish())
 
   expect(screen.queryByText(/已複製/)).toBeNull()
+})
+
+it.each([
+  ['下載透明底', 'fithabit-2026-05.png', false],
+  ['下載含背景', 'fithabit-2026-05-background.png', true],
+])('%s', async (button, filename, hasBackdrop) => {
+  const saved: string[] = []
+  const withBackdrop = document.createElement('canvas')
+  vi.mocked(addBackdrop).mockReturnValue(withBackdrop)
+  const exported: HTMLCanvasElement[] = []
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, done) {
+    exported.push(this)
+    done(new Blob())
+  })
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    saved.push(this.download)
+  })
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })
+  render(<App today="2026-05-20" />)
+
+  await userEvent.click(await screen.findByRole('button', { name: button }))
+
+  await vi.waitFor(() => expect(saved).toEqual([filename]))
+  expect(exported[0] === withBackdrop).toBe(hasBackdrop)
 })

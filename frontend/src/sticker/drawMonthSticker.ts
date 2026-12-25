@@ -8,6 +8,12 @@ export type Tone = 'color' | 'white' | 'black'
 
 export const STICKER = { width: 1080, height: 1440 }
 
+/** 有背景的版本，貼圖上下多留的空白。 */
+const BACKDROP_PADDING = 86
+
+/** 預覽和「下載含背景」共用的底色。 */
+export const BACKDROPS: Record<Tone, string> = { color: '#2b2e36', white: '#2b2e36', black: '#efe6da' }
+
 /** 排版用 360×480 的座標，輸出時放大 3 倍。 */
 const SCALE = 3
 const CENTER = 180
@@ -147,4 +153,16 @@ export function drawMonthSticker(canvas: HTMLCanvasElement, month: Month, gymDay
     out.shadowOffsetY = 3
   }
   out.drawImage(layer, 0, 0)
+}
+
+/** 替貼圖加上底色，回傳新的圖，原本的貼圖維持透明。 */
+export function addBackdrop(sticker: HTMLCanvasElement, tone: Tone) {
+  const canvas = document.createElement('canvas')
+  canvas.width = STICKER.width
+  canvas.height = STICKER.height + BACKDROP_PADDING * 2
+  const c = canvas.getContext('2d')!
+  c.fillStyle = BACKDROPS[tone]
+  c.fillRect(0, 0, canvas.width, canvas.height)
+  c.drawImage(sticker, 0, BACKDROP_PADDING)
+  return canvas
 }

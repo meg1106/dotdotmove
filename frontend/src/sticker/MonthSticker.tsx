@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { monthOf, monthRange } from '../month'
-import { drawMonthSticker, type Tone } from './drawMonthSticker'
+import { addBackdrop, BACKDROPS, drawMonthSticker, type Tone } from './drawMonthSticker'
 
 const TONES: Record<Tone, string> = { color: '彩色', white: '全白', black: '全黑' }
 
@@ -34,16 +34,16 @@ export function MonthSticker({ days, today }: { days: string[]; today: string })
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(canvas.current!) })])
       notify('已複製，可以貼上了')
     } catch {
-      notify('這個瀏覽器不能複製圖片，請改用下載')
+      notify('這個瀏覽器不能複製圖片，請改用「下載透明底」')
     }
   }
 
-  const download = async () => {
+  const download = async (image: HTMLCanvasElement, suffix = '') => {
     try {
-      const url = URL.createObjectURL(await toPng(canvas.current!))
+      const url = URL.createObjectURL(await toPng(image))
       const link = document.createElement('a')
       link.href = url
-      link.download = `fithabit-${month}.png`
+      link.download = `fithabit-${month}${suffix}.png`
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch {
@@ -58,7 +58,7 @@ export function MonthSticker({ days, today }: { days: string[]; today: string })
         <h2>{title}</h2>
         <button type="button" aria-label="下個月" disabled={index >= months.length - 1} onClick={() => setMonth(months[index + 1])}>›</button>
       </div>
-      <div className={tone === 'black' ? 'preview light' : 'preview'}>
+      <div className="preview" style={{ background: BACKDROPS[tone] }}>
         <canvas ref={canvas} role="img" aria-label={`${title}的健身貼圖`} />
       </div>
       <fieldset>
@@ -71,10 +71,11 @@ export function MonthSticker({ days, today }: { days: string[]; today: string })
         ))}
       </fieldset>
       <div className="actions">
-        <button type="button" className="primary" onClick={copy}>複製圖片</button>
-        <button type="button" onClick={download}>下載圖片</button>
+        <button type="button" className="primary" onClick={copy}>複製貼圖</button>
+        <button type="button" onClick={() => download(canvas.current!)}>下載透明底</button>
+        <button type="button" onClick={() => download(addBackdrop(canvas.current!, tone), '-background')}>下載含背景</button>
       </div>
-      <p className="notice" role="status">{(notice.sticker === sticker && notice.text) || '背景是透明的，貼到限動時會直接疊在照片上。'}</p>
+      <p className="notice" role="status">{(notice.sticker === sticker && notice.text) || '複製的貼圖是透明底，可以疊在限動的照片上。要傳到 LINE，請用「下載含背景」。'}</p>
     </section>
   )
 }
