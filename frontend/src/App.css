@@ -31,7 +31,7 @@ button {
 }
 
 button:disabled { opacity: 0.25; cursor: default; }
-button:focus-visible, .swatch:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 12px; }
+button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 12px; }
 svg { display: block; }
 
 header {
@@ -62,35 +62,61 @@ nav h2 { display: flex; justify-content: center; min-width: 124px; }
 .switches [aria-pressed='true'] { opacity: 1; }
 .switches [aria-pressed='true'] svg { border-bottom: 2px solid currentColor; }
 
-.share canvas { max-height: 68dvh; margin: auto 0; }
-.tools { display: flex; align-items: center; gap: 8px; }
-fieldset { display: flex; margin: 0 12px 0 0; padding: 0; border: 0; }
-legend { position: absolute; clip-path: inset(50%); }
+.hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 
-.swatch {
+.round {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  cursor: pointer;
-}
-
-.swatch input {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  border: 1px solid #8886;
-  color: inherit;
+  width: 52px;
+  height: 52px;
+  padding: 0;
   border-radius: 50%;
-  appearance: none;
-  cursor: pointer;
+  background: #ffffff1a;
+}
+.round:focus-visible { border-radius: 50%; }
+
+.share { gap: 12px; }
+.share fieldset {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  gap: 16px;
+  width: 100%;
+  max-width: 480px;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  overflow-y: auto;
 }
 
-.swatch input:focus { outline: none; }
-.swatch input:checked { box-shadow: 0 0 0 3px var(--gap), 0 0 0 5px currentColor; }
-.share { --gap: #2b2e36; }
-.share:has(.black :checked) { --gap: #efe6da; }
-.swatch.color input { background: conic-gradient(#ffd166 0 25%, #6fb7ff 0 50%, #ff6b5e 0 75%, #5ee0c0 0); }
-.swatch.white input { background: #fff; }
-.swatch.black input { background: #1d1917; }
-.share p { min-height: 1.5em; margin: 4px 0 0; font-size: 0.85rem; opacity: 0.75; }
+/* 棋盤格代表去背 */
+.card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 7;
+  padding: 10px;
+  border-radius: 18px;
+  background: repeating-conic-gradient(#3d3f45 0 25%, #4b4d54 0 50%) 0 0 / 24px 24px;
+  cursor: pointer;
+}
+.card.black { background-image: repeating-conic-gradient(#efe6da 0 25%, #e0d6c8 0 50%); }
+.card:has(:checked) { outline: 3px solid #fff; outline-offset: 3px; }
+.card:has(:focus-visible) { outline: 3px dashed #fff; outline-offset: 3px; }
+.card canvas { height: 100%; }
+
+.check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 5px;
+  border-radius: 50%;
+  background: #fff;
+  color: #2b2e36;
+}
+.check svg { width: 14px; height: 14px; stroke-width: 3; }
+
+.share p { margin: 0; font-size: 0.85rem; }
+.tools { display: flex; justify-content: center; gap: 28px; }

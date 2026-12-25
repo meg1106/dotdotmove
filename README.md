@@ -36,7 +36,7 @@ curl -s http://localhost:8080/api/workouts/type-suggestions -o suggestions.json
 curl -X PATCH -H "Content-Type: application/json" --data-binary @suggestions.json http://localhost:8080/api/workouts
 ```
 
-開 <http://localhost:8080> 就能看到紀錄。按 share 後，copy 複製去背 PNG，可以貼到限動；save 下載有底色的圖片。
+開 <http://localhost:8080> 就能看到紀錄。按右上角的分享圖示，選一張貼圖，可以複製去背 PNG 貼到限動，或下載有底色的圖片。
 
 停止：`docker compose down`。資料會保留；加上 `-v` 會連資料一起刪除。
 

@@ -8,8 +8,6 @@ import { addBackdrop, drawSticker } from './sticker/drawSticker'
 
 vi.mock('./api')
 vi.mock('./sticker/drawSticker', () => ({
-  INKS: { color: '#ffffff', white: '#ffffff', black: '#1d1917' },
-  BACKDROPS: { color: '#2b2e36', white: '#2b2e36', black: '#efe6da' },
   addBackdrop: vi.fn(),
   drawSticker: vi.fn(),
 }))
@@ -79,12 +77,28 @@ it('換運動時留在同一段時間', async () => {
   expect(lastDrawn()[1]).toMatchObject({ sport: 'run', headline: '0.0' })
 })
 
-it('分享時換成全黑會重畫，而且沒有小數據', async () => {
+it('分享時三種貼圖一起預覽，下載的是選到的那一張', async () => {
+  vi.mocked(addBackdrop).mockReturnValue(document.createElement('canvas'))
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob()))
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })
+  await open()
+  vi.mocked(drawSticker).mockClear()
+  await click(/分享/)
+  const drawn = vi.mocked(drawSticker).mock.calls
+  expect(drawn.map((call) => call.slice(2))).toEqual([['color'], ['white'], ['black']])
+
+  await userEvent.click(screen.getByRole('radio', { name: '全黑' }))
+  await click(/下載/)
+
+  expect(addBackdrop).toHaveBeenCalledWith(drawn[2][0], 'black')
+})
+
+it('分享畫面平常沒有說明文字', async () => {
   await open()
   await click(/分享/)
-  await userEvent.click(screen.getByRole('radio', { name: '全黑' }))
 
-  expect(lastDrawn().slice(2)).toEqual(['black'])
+  expect(screen.getByRole('status').textContent).toBe('')
 })
 
 it('從分享返回時，留在原本的月份，焦點回到分享按鈕', async () => {
@@ -184,7 +198,7 @@ it('再按一次複製時，先收起上一次的結果', async () => {
   expect(screen.queryByText(/已複製/)).toBeNull()
 
   await act(async () => fail())
-  expect(screen.getByText(/不能複製圖片/)).toBeTruthy()
+  expect(screen.getByText(/無法複製/)).toBeTruthy()
 })
 
 it('空白月份切到跨年的那一週再切回來，還是原本的月份', async () => {

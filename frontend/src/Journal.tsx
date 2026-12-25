@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { TrainingDay } from './api'
+import { Icon } from './Icon'
 import { periodLabel, periodName, shift, startOf, type Period } from './period'
 import { ShareSticker } from './ShareSticker'
 import { drawSticker } from './sticker/drawSticker'
@@ -55,8 +56,8 @@ export function Journal({ days, today }: { days: TrainingDay[]; today: string })
     <main className="screen">
       <header>
         <h1><Logo size={26} /></h1>
-        <button type="button" aria-label="分享 share" autoFocus={returned.current} onClick={() => setSharing(true)}>
-          <HandText size={22}>share</HandText>
+        <button type="button" aria-label="分享" autoFocus={returned.current} onClick={() => setSharing(true)}>
+          <Icon name="share" />
         </button>
       </header>
       <canvas ref={canvas} role="img" aria-label={view.summary} />

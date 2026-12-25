@@ -19,10 +19,10 @@ const DIGIT_COLORS = ['#ffd166', '#6fb7ff', '#c79bff', '#ff6b5e', '#5ee0c0']
 const MARK_COLORS: Record<Mark, string> = { gym: '#ffd166', run: '#ff6b5e', bike: '#5ee0c0', swim: '#6fb7ff' }
 const STAR_COLOR = '#ffd166'
 
-export const INKS: Record<Tone, string> = { color: '#ffffff', white: '#ffffff', black: '#1d1917' }
+const INKS: Record<Tone, string> = { color: '#ffffff', white: '#ffffff', black: '#1d1917' }
 
 /** 畫面和下載圖片共用的底色。 */
-export const BACKDROPS: Record<Tone, string> = { color: '#2b2e36', white: '#2b2e36', black: '#efe6da' }
+const BACKDROPS: Record<Tone, string> = { color: '#2b2e36', white: '#2b2e36', black: '#efe6da' }
 
 type DayStyle = 'empty' | 'single' | 'blend' | 'star'
 
