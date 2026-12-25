@@ -3,28 +3,31 @@ import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from './App'
-import { fetchGymDays } from './api'
-import { addBackdrop, drawMonthSticker } from './sticker/drawMonthSticker'
+import { fetchTrainingDays, type TrainingDay, type WorkoutType } from './api'
+import { addBackdrop, drawSticker } from './sticker/drawSticker'
 
 vi.mock('./api')
-vi.mock('./sticker/drawMonthSticker', () => ({
+vi.mock('./sticker/drawSticker', () => ({
   INKS: { color: '#ffffff', white: '#ffffff', black: '#1d1917' },
   BACKDROPS: { color: '#2b2e36', white: '#2b2e36', black: '#efe6da' },
   addBackdrop: vi.fn(),
-  drawMonthSticker: vi.fn(),
+  drawSticker: vi.fn(),
 }))
 
-const DAYS = [
-  { date: '2026-03-13', sessions: 1, durationSeconds: 1800 },
-  { date: '2026-05-10', sessions: 2, durationSeconds: 3600 },
-  { date: '2026-05-12', sessions: 1, durationSeconds: 1200 },
-]
-const MAY = { month: '2026-05', days: ['2026-05-10', '2026-05-12'] }
+const day = (date: string, type: WorkoutType): TrainingDay => ({ date, type, sessions: 1, durationSeconds: 1800, distanceMeters: 5000 })
+const DAYS = [day('2026-03-13', 'STRENGTH'), day('2026-05-12', 'STRENGTH'), day('2026-06-02', 'RUN')]
 
-const openShare = async () => userEvent.click(await screen.findByRole('button', { name: /分享/ }))
+const button = (name: RegExp | string) => screen.getByRole<HTMLButtonElement>('button', { name })
+const click = (name: RegExp | string) => userEvent.click(button(name))
+const title = (name: string) => screen.findByRole('heading', { name })
+const open = async (today = '2026-07-15') => {
+  render(<App today={today} />)
+  await screen.findByRole('button', { name: /分享/ })
+}
+const lastDrawn = () => vi.mocked(drawSticker).mock.lastCall!
 
 beforeEach(() => {
-  vi.mocked(fetchGymDays).mockResolvedValue(DAYS)
+  vi.mocked(fetchTrainingDays).mockResolvedValue(DAYS)
 })
 
 afterEach(() => {
@@ -35,69 +38,106 @@ afterEach(() => {
 })
 
 it('一開始顯示最近有去健身房的月份', async () => {
-  render(<App today="2026-07-15" />)
+  await open()
 
-  expect(await screen.findByRole('heading', { name: '2026 年 5 月' })).toBeTruthy()
-  expect(drawMonthSticker).toHaveBeenLastCalledWith(expect.anything(), MAY, 'color', ['3 workouts', '1h 20m'])
+  expect(await title('2026 年 5 月')).toBeTruthy()
+  expect(lastDrawn().slice(1)).toEqual([expect.objectContaining({ sport: 'gym', headline: '1' }), 'color', true])
+})
+
+it('沒有健身紀錄時，先顯示有紀錄的運動', async () => {
+  vi.mocked(fetchTrainingDays).mockResolvedValue([day('2026-06-02', 'RUN')])
+  await open()
+
+  expect(button(/跑步/).ariaPressed ?? button(/跑步/).getAttribute('aria-pressed')).toBe('true')
 })
 
 it('可以切到前後月份，但不會超出範圍', async () => {
-  render(<App today="2026-05-20" />)
-  await screen.findByRole('heading', { name: '2026 年 5 月' })
+  await open('2026-06-20')
 
-  expect(screen.getByRole<HTMLButtonElement>('button', { name: '下個月' }).disabled).toBe(true)
-  await userEvent.click(screen.getByRole('button', { name: '上個月' }))
-  expect(screen.getByRole('heading', { name: '2026 年 4 月' })).toBeTruthy()
-  await userEvent.click(screen.getByRole('button', { name: '上個月' }))
-  expect(screen.getByRole<HTMLButtonElement>('button', { name: '上個月' }).disabled).toBe(true)
+  await click('下一月')
+  expect(button('下一月').disabled).toBe(true)
+  for (let i = 0; i < 3; i++) await click('上一月')
+  expect(await title('2026 年 3 月')).toBeTruthy()
+  expect(button('上一月').disabled).toBe(true)
 })
 
-it('換成全黑會重畫', async () => {
-  render(<App today="2026-05-20" />)
-  await openShare()
+it('切到週時，停在最近有運動的那一週', async () => {
+  await open()
+  await click(/年 year/)
+  expect(await title('2026 年')).toBeTruthy()
+
+  await click(/週 week/)
+
+  expect(await title('2026 年 5 月 11 日這一週')).toBeTruthy()
+})
+
+it('換運動時留在同一段時間', async () => {
+  await open()
+  await click(/跑步/)
+
+  expect(await title('2026 年 5 月')).toBeTruthy()
+  expect(lastDrawn()[1]).toMatchObject({ sport: 'run', headline: '0.0' })
+})
+
+it('分享時換成全黑會重畫，而且沒有小數據', async () => {
+  await open()
+  await click(/分享/)
   await userEvent.click(screen.getByRole('radio', { name: '全黑' }))
 
-  expect(drawMonthSticker).toHaveBeenLastCalledWith(expect.anything(), MAY, 'black')
+  expect(lastDrawn().slice(2)).toEqual(['black'])
 })
 
-it('還沒有健身紀錄時說明怎麼開始', async () => {
-  vi.mocked(fetchGymDays).mockResolvedValue([])
-  render(<App today="2026-05-20" />)
+it('從分享返回時，留在原本的月份，焦點回到分享按鈕', async () => {
+  await open()
+  await click('上一月')
+  await click(/分享/)
+  expect(screen.queryByRole('button', { name: '上一月' })).toBeNull()
 
-  expect(await screen.findByText(/還沒有健身紀錄/)).toBeTruthy()
+  await userEvent.keyboard('{Escape}')
+
+  expect(await title('2026 年 4 月')).toBeTruthy()
+  expect(document.activeElement).toBe(button(/分享/))
+})
+
+it('完全沒有紀錄時說明怎麼開始', async () => {
+  vi.mocked(fetchTrainingDays).mockResolvedValue([])
+  render(<App />)
+
+  expect(await screen.findByText(/還沒有運動紀錄/)).toBeTruthy()
 })
 
 it('讀不到資料時可以重試', async () => {
-  vi.mocked(fetchGymDays).mockRejectedValueOnce(new Error('HTTP 500'))
+  vi.mocked(fetchTrainingDays).mockRejectedValueOnce(new Error('HTTP 500'))
   render(<App today="2026-05-20" />)
   await userEvent.click(await screen.findByRole('button', { name: '再試一次' }))
 
-  expect(await screen.findByRole('heading', { name: '2026 年 5 月' })).toBeTruthy()
+  expect(await title('2026 年 5 月')).toBeTruthy()
 })
 
 it('重複請求時，先發出的那次失敗不會蓋掉結果', async () => {
   let failFirst = () => {}
-  vi.mocked(fetchGymDays).mockImplementationOnce(
+  vi.mocked(fetchTrainingDays).mockImplementationOnce(
     () => new Promise((_, reject) => (failFirst = () => reject(new Error('HTTP 500')))),
   )
   render(<App today="2026-05-20" />, { wrapper: StrictMode })
-  await screen.findByRole('heading', { name: '2026 年 5 月' })
+  await title('2026 年 5 月')
 
   await act(async () => failFirst())
 
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-it('複製途中換了顏色，不會說新的貼圖已複製', async () => {
+it('複製途中換了顏色再換回來，不會說已複製', async () => {
   let finish = () => {}
   const user = userEvent.setup()
   vi.stubGlobal('ClipboardItem', class {})
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(() => {})
   vi.spyOn(navigator.clipboard, 'write').mockImplementation(() => new Promise((resolve) => (finish = resolve)))
-  render(<App today="2026-05-20" />)
-  await openShare()
-  await user.click(screen.getByRole('button', { name: /複製/ }))
+  await open()
+  await user.click(button(/分享/))
+  await user.click(button(/複製/))
   await user.click(screen.getByRole('radio', { name: '全黑' }))
+  await user.click(screen.getByRole('radio', { name: '彩色' }))
 
   await act(async () => finish())
 
@@ -117,22 +157,44 @@ it('下載的圖片有底色', async () => {
     saved.push(this.download)
   })
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })
-  render(<App today="2026-05-20" />)
+  await open()
+  await click(/分享/)
 
-  await openShare()
-  await userEvent.click(screen.getByRole('button', { name: /下載/ }))
+  await click(/下載/)
 
-  await vi.waitFor(() => expect(saved).toEqual(['fithabit-2026-05.png']))
+  expect(await screen.findByText('已下載')).toBeTruthy()
+  expect(saved).toEqual(['fithabit-gym-month-2026-05-01.png'])
   expect(exported).toEqual([withBackdrop])
 })
 
-it('從分享返回時，留在原本的月份', async () => {
-  render(<App today="2026-05-20" />)
-  await userEvent.click(await screen.findByRole('button', { name: '上個月' }))
-  await openShare()
-  expect(screen.queryByRole('button', { name: '上個月' })).toBeNull()
+it('再按一次複製時，先收起上一次的結果', async () => {
+  const user = userEvent.setup()
+  vi.stubGlobal('ClipboardItem', class {})
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(() => {})
+  let fail = () => {}
+  vi.spyOn(navigator.clipboard, 'write')
+    .mockResolvedValueOnce()
+    .mockImplementationOnce(() => new Promise((_, reject) => (fail = () => reject(new Error('NotAllowedError')))))
+  await open()
+  await user.click(button(/分享/))
+  await user.click(button(/複製/))
+  expect(await screen.findByText(/已複製/)).toBeTruthy()
 
-  await userEvent.keyboard('{Escape}')
+  await user.click(button(/複製/))
+  expect(screen.queryByText(/已複製/)).toBeNull()
 
-  expect(screen.getByRole('heading', { name: '2026 年 4 月' })).toBeTruthy()
+  await act(async () => fail())
+  expect(screen.getByText(/不能複製圖片/)).toBeTruthy()
+})
+
+it('空白月份切到跨年的那一週再切回來，還是原本的月份', async () => {
+  await open('2027-01-15')
+  for (let i = 0; i < 8; i++) await click('下一月')
+  expect(await title('2027 年 1 月')).toBeTruthy()
+
+  await click(/週 week/)
+  expect(await title('2026 年 12 月 28 日這一週')).toBeTruthy()
+  await click(/月 month/)
+
+  expect(await title('2027 年 1 月')).toBeTruthy()
 })

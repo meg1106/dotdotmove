@@ -32,7 +32,7 @@ public class StatsController {
 	}
 
 	@GetMapping("/api/stats/training-days")
-	public List<TrainingDay> trainingDays(@RequestParam WorkoutType type) {
+	public List<TrainingDay> trainingDays(@RequestParam(required = false) WorkoutType type) {
 		return trainingDays.days(type);
 	}
 }

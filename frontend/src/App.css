@@ -54,7 +54,13 @@ canvas {
 
 nav { display: flex; align-items: center; gap: 8px; }
 nav button { font-size: 1.6rem; line-height: 1; }
-nav h2 { display: flex; justify-content: center; min-width: 96px; }
+nav h2 { display: flex; justify-content: center; min-width: 124px; }
+
+.switches { display: flex; justify-content: space-between; width: 100%; max-width: 480px; }
+.switches div { display: flex; }
+.switches button { opacity: 0.45; }
+.switches [aria-pressed='true'] { opacity: 1; }
+.switches [aria-pressed='true'] svg { border-bottom: 2px solid currentColor; }
 
 .share canvas { max-height: 68dvh; margin: auto 0; }
 .tools { display: flex; align-items: center; gap: 8px; }
@@ -74,6 +80,7 @@ legend { position: absolute; clip-path: inset(50%); }
   height: 22px;
   margin: 0;
   border: 1px solid #8886;
+  color: inherit;
   border-radius: 50%;
   appearance: none;
   cursor: pointer;

@@ -47,16 +47,17 @@ class StatsControllerTests {
 
 	@Test
 	void 查某個類型有運動的日期() throws Exception {
-		when(trainingDays.days(WorkoutType.STRENGTH)).thenReturn(List.of(new TrainingDay(LocalDate.parse("2026-05-10"), 2, 3600)));
+		when(trainingDays.days(WorkoutType.STRENGTH)).thenReturn(List.of(new TrainingDay(LocalDate.parse("2026-05-10"), WorkoutType.STRENGTH, 2, 3600, 0)));
 
 		mvc.perform(get("/api/stats/training-days").param("type", "STRENGTH")).andExpect(status().isOk())
 				.andExpect(jsonPath("$[0].date").value("2026-05-10"))
+				.andExpect(jsonPath("$[0].type").value("STRENGTH"))
 				.andExpect(jsonPath("$[0].sessions").value(2))
 				.andExpect(jsonPath("$[0].durationSeconds").value(3600));
 	}
 
 	@Test
-	void 沒有指定類型時回400() throws Exception {
-		mvc.perform(get("/api/stats/training-days")).andExpect(status().isBadRequest());
+	void 類型不存在時回400() throws Exception {
+		mvc.perform(get("/api/stats/training-days").param("type", "YOGA")).andExpect(status().isBadRequest());
 	}
 }

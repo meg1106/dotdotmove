@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { fetchGymDays, type TrainingDay } from './api'
-import { taipeiToday } from './month'
-import { GymMonth } from './sticker/GymMonth'
+import { fetchTrainingDays, type TrainingDay } from './api'
+import { Journal } from './Journal'
+import { taipeiToday } from './period'
 
 export function App({ today = taipeiToday() }: { today?: string }) {
   const [days, setDays] = useState<TrainingDay[]>()
@@ -11,7 +11,7 @@ export function App({ today = taipeiToday() }: { today?: string }) {
   useEffect(() => {
     let current = true // 只採用最新一次請求的結果
     setFailed(false)
-    fetchGymDays().then(
+    fetchTrainingDays().then(
       (result) => current && setDays(result),
       () => current && setFailed(true),
     )
@@ -30,7 +30,7 @@ export function App({ today = taipeiToday() }: { today?: string }) {
   }
   if (!days) return <main className="screen message"><p>讀取中…</p></main>
   if (days.length === 0) {
-    return <main className="screen message"><p>還沒有健身紀錄。先匯入運動檔案，再把類型改成健身。</p></main>
+    return <main className="screen message"><p>還沒有運動紀錄，請先匯入手錶的運動檔案。</p></main>
   }
-  return <GymMonth days={days} today={today} />
+  return <Journal days={days} today={today} />
 }

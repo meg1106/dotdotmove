@@ -3,12 +3,17 @@ import json from './handwriting.json'
 export type Point = [number, number]
 export type Stroke = Point[]
 
-export const GLYPHS = json as unknown as Record<string, Stroke[]>
+export const GLYPHS: Record<string, Stroke[]> = {
+  ...(json as unknown as Record<string, Stroke[]>),
+  '-': [[[0, 0.78], [0.2, 0.75], [0.42, 0.77]]], // 沒有手寫，用一筆短橫線代替
+}
 
 /** 筆跡座標裡，英文字母的底線位置。 */
 const BASELINE = 1.1
 const LETTER_GAP = 0.24
 const SPACE = 0.38
+/** 數字寫得比字母高，放進小字時縮成一樣高。 */
+const DIGIT_SCALE = 1.1 / 1.5
 /** 小字的字級換算成筆跡座標的比例。 */
 const UNIT = 0.62
 
@@ -55,7 +60,8 @@ export function layoutText(text: string, size: number): { width: number; strokes
       width += SPACE
       continue
     }
-    const glyph = GLYPHS[char].map(smooth)
+    const scale = /[0-9.,]/.test(char) ? DIGIT_SCALE : 1
+    const glyph = GLYPHS[char].map((stroke) => smooth(stroke).map(([x, y]): Point => [x * scale, y * scale]))
     const xs = glyph.flat().map((p) => p[0])
     const left = Math.min(...xs)
     for (const stroke of glyph) {

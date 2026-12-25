@@ -2,7 +2,7 @@
 
 把跑步、健身和三鐵的紀錄放在一起看，回答一個問題：**我這週練得怎麼樣？**
 
-目前可以匯入 COROS 手錶匯出的運動檔案、查詢每週跑量，並產生「這個月去健身房幾天」的手繪貼圖，複製後貼到 IG 限時動態。
+目前可以匯入 COROS 手錶匯出的運動檔案、用週、月、年查看健身、跑步和三鐵，並產生手繪風格的貼圖，貼到 IG 限時動態。
 
 ## 快速開始
 
@@ -36,7 +36,7 @@ curl -s http://localhost:8080/api/workouts/type-suggestions -o suggestions.json
 curl -X PATCH -H "Content-Type: application/json" --data-binary @suggestions.json http://localhost:8080/api/workouts
 ```
 
-開 <http://localhost:8080> 就能看到「月・健身」貼圖。複製的是去背 PNG，可以貼到限動；下載的圖片有底色。
+開 <http://localhost:8080> 就能看到紀錄。按 share 後，copy 複製去背 PNG，可以貼到限動；save 下載有底色的圖片。
 
 停止：`docker compose down`。資料會保留；加上 `-v` 會連資料一起刪除。
 
@@ -46,7 +46,7 @@ curl -X PATCH -H "Content-Type: application/json" --data-binary @suggestions.jso
 |---|---|---|
 | POST | `/api/imports` | 上傳一個 `.tcx` 或 `.zip`，欄位名稱 `file`，上限 20 MB |
 | GET | `/api/stats/weekly-running?weeks=12` | 最近幾週的跑量，`weeks` 可填 1～104 |
-| GET | `/api/stats/training-days?type=STRENGTH` | 有做這類運動的日期、當天次數與時長，同一天只有一筆 |
+| GET | `/api/stats/training-days?type=RUN` | 每天每類運動的次數、時長與距離；不填 `type` 就列全部 |
 | GET | `/api/workouts?type=OTHER` | 列出運動紀錄，由新到舊；不填 `type` 就列全部 |
 | GET | `/api/workouts/type-suggestions` | 替「其他」類型的紀錄建議類型，不會修改資料 |
 | PATCH | `/api/workouts` | 修改類型，內容是 `[{"id":1,"type":"SWIM"}]`，可以一次改多筆 |
@@ -90,10 +90,10 @@ npm run dev                  # 開發用網頁，API 會轉給 8080
 
 ## 接下來
 
-- [ ] 更多貼圖：日、週、年，以及跑步和三鐵
+- [ ] 單日貼圖
 - [ ] 健身的重量與組數
 - [ ] 登入與多人使用
 
-貼圖設計稿（目前完成「月・健身」，圖中數字是示意）。上面的字是我自己手寫，存成筆畫座標，所以能隨時換顏色和粗細：
+貼圖設計稿（圖中數字是示意）。上面的字是我自己手寫，存成筆畫座標，所以能隨時換顏色和粗細：
 
 <img src="docs/sticker-design.png" width="480" alt="四張手繪風格的運動貼圖設計稿">
