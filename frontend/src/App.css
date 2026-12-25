@@ -72,7 +72,8 @@ label {
 
 label:has(:checked) { border-color: #1d1917; font-weight: 700; }
 
-.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.actions .primary { grid-column: 1 / -1; border-color: #1d1917; background: #1d1917; color: #fff; }
+.actions { display: flex; gap: 8px; }
+.actions button { flex: 1; }
+.actions .primary { border-color: #1d1917; background: #1d1917; color: #fff; }
 .notice { margin: 12px 0 0; font-size: 0.9rem; color: #5d544a; }
 .message { padding: 40px 0; text-align: center; }

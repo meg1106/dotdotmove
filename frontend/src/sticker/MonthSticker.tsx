@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { monthOf, monthRange } from '../month'
 import { addBackdrop, BACKDROPS, drawMonthSticker, type Tone } from './drawMonthSticker'
 
@@ -16,7 +16,8 @@ export function MonthSticker({ days, today }: { days: string[]; today: string })
   const [notice, setNotice] = useState({ sticker: '', text: '' })
   const canvas = useRef<HTMLCanvasElement>(null)
 
-  useEffect(() => {
+  // 在畫面更新前就畫好，換月份時不會閃一下空白
+  useLayoutEffect(() => {
     drawMonthSticker(canvas.current!, month, days, tone)
   }, [month, days, tone])
 
@@ -34,16 +35,16 @@ export function MonthSticker({ days, today }: { days: string[]; today: string })
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(canvas.current!) })])
       notify('已複製，可以貼上了')
     } catch {
-      notify('這個瀏覽器不能複製圖片，請改用「下載透明底」')
+      notify('這個瀏覽器不能複製圖片，請改用下載')
     }
   }
 
-  const download = async (image: HTMLCanvasElement, suffix = '') => {
+  const download = async () => {
     try {
-      const url = URL.createObjectURL(await toPng(image))
+      const url = URL.createObjectURL(await toPng(addBackdrop(canvas.current!, tone)))
       const link = document.createElement('a')
       link.href = url
-      link.download = `fithabit-${month}${suffix}.png`
+      link.download = `fithabit-${month}.png`
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch {
@@ -72,10 +73,9 @@ export function MonthSticker({ days, today }: { days: string[]; today: string })
       </fieldset>
       <div className="actions">
         <button type="button" className="primary" onClick={copy}>複製貼圖</button>
-        <button type="button" onClick={() => download(canvas.current!)}>下載透明底</button>
-        <button type="button" onClick={() => download(addBackdrop(canvas.current!, tone), '-background')}>下載含背景</button>
+        <button type="button" onClick={download}>下載圖片</button>
       </div>
-      <p className="notice" role="status">{(notice.sticker === sticker && notice.text) || '複製的貼圖是透明底，可以疊在限動的照片上。要傳到 LINE，請用「下載含背景」。'}</p>
+      <p className="notice" role="status">{(notice.sticker === sticker && notice.text) || '複製的貼圖已去背，可以疊在限動的照片上；下載的圖片有底色。'}</p>
     </section>
   )
 }

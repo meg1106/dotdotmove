@@ -95,10 +95,7 @@ it('複製途中換了顏色，不會說新的貼圖已複製', async () => {
   expect(screen.queryByText(/已複製/)).toBeNull()
 })
 
-it.each([
-  ['下載透明底', 'fithabit-2026-05.png', false],
-  ['下載含背景', 'fithabit-2026-05-background.png', true],
-])('%s', async (button, filename, hasBackdrop) => {
+it('下載的圖片有底色', async () => {
   const saved: string[] = []
   const withBackdrop = document.createElement('canvas')
   vi.mocked(addBackdrop).mockReturnValue(withBackdrop)
@@ -113,8 +110,8 @@ it.each([
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })
   render(<App today="2026-05-20" />)
 
-  await userEvent.click(await screen.findByRole('button', { name: button }))
+  await userEvent.click(await screen.findByRole('button', { name: '下載圖片' }))
 
-  await vi.waitFor(() => expect(saved).toEqual([filename]))
-  expect(exported[0] === withBackdrop).toBe(hasBackdrop)
+  await vi.waitFor(() => expect(saved).toEqual(['fithabit-2026-05.png']))
+  expect(exported).toEqual([withBackdrop])
 })

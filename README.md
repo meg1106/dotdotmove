@@ -36,7 +36,7 @@ curl -s http://localhost:8080/api/workouts/type-suggestions -o suggestions.json
 curl -X PATCH -H "Content-Type: application/json" --data-binary @suggestions.json http://localhost:8080/api/workouts
 ```
 
-開 <http://localhost:8080> 就能看到「月・健身」貼圖。可以複製或下載透明底貼到限動，也可以下載含背景的版本傳到聊天軟體。
+開 <http://localhost:8080> 就能看到「月・健身」貼圖。複製的是去背 PNG，可以貼到限動；下載的圖片有底色。
 
 停止：`docker compose down`。資料會保留；加上 `-v` 會連資料一起刪除。
 

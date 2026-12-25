@@ -11,7 +11,7 @@ export const STICKER = { width: 1080, height: 1440 }
 /** 有背景的版本，貼圖上下多留的空白。 */
 const BACKDROP_PADDING = 86
 
-/** 預覽和「下載含背景」共用的底色。 */
+/** 預覽和下載圖片共用的底色。 */
 export const BACKDROPS: Record<Tone, string> = { color: '#2b2e36', white: '#2b2e36', black: '#efe6da' }
 
 /** 排版用 360×480 的座標，輸出時放大 3 倍。 */
